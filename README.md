@@ -30,9 +30,14 @@ CampusPulse 是**校园大型活动现场指挥舱（多对象态势工作台）
 
 ```
 1. 安装依赖     py -m pip install -r requirements.txt
-2. 启动 broker   "C:\Program Files\mosquitto\mosquitto.exe" -c mosquitto\mosquitto.conf -v
+2. 启动 broker   & "C:\Program Files\mosquitto\mosquitto.exe" -c mosquitto\mosquitto.conf -v
 3. 启动后端     py -m uvicorn backend.main:app --port 8000
-4. 启动模拟器   4 个终端分别 py simulators\{crowd,entrance,main_route,support}_sim.py
+4. 启动模拟器   4 个终端分别 
+py simulators\crowd_sim.py
+py simulators\entrance_sim.py
+py simulators\main_route_sim.py
+py simulators\support_sim.py
+
 5. 打开看板     http://127.0.0.1:8000/
 6. 跑回归       py -m tests.regression          （离线，5/5 教学预期校验）
                 py -m tests.regression --live   （在线真实链路；S5 需教学注入，未注入自动跳过）

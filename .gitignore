@@ -9,3 +9,6 @@ venv/
 node_modules/
 dist/
 .DS_Store
+
+# 本地答辩演示工具（不上传）
+tools/build_ppt.py
