@@ -280,23 +280,47 @@ CASES_DEF = [
 
 # ---------------------------------------------------------------- 渲染函数
 
+def _wrap_text(d, text, font, maxw):
+    """按像素宽度折行（CJK/ASCII 通用，逐字符累加，超出即换行）。"""
+    lines = []
+    for para in text.split("\n"):
+        cur = ""
+        for ch in para:
+            if cur and d.textlength(cur + ch, font=font) > maxw:
+                lines.append(cur)
+                cur = ch
+            else:
+                cur += ch
+        lines.append(cur)
+    return lines or [""]
+
+
 def render_png(blocks, out: Path, width=1200):
-    """blocks: [(kind, text)] kind ∈ title/h/k/b/n；浅色主题渲染，宽度 1200。"""
+    """blocks: [(kind, text)] kind ∈ title/h/k/b/n；浅色主题渲染，宽度 1200。
+
+    按实际折行行数计算高度：先折行、再量高、最后绘制，避免旧版
+    「高度按估算行数、绘制却不换行」导致的底部大片留白与右缘截断。
+    """
     sizes = {"title": 34, "h": 26, "k": 22, "b": 22, "n": 22}
     line_gaps = {"title": 52, "h": 42, "k": 36, "b": 36, "n": 36}
-    H = 120
-    items = []
-    for kind, text in blocks:
-        items.append((kind, text, sizes[kind]))
-    for kind, text, size in items:
-        H += line_gaps[kind] + (len(text) // (width // (size + 4)) + 1) * int(size * 1.6)
-    img = Image.new("RGB", (width, H), "#ffffff")
+    margin = 60
+    maxw = width - margin * 2
+    img = Image.new("RGB", (width, 10), "#ffffff")
     d = ImageDraw.Draw(img)
     fonts = {k: ImageFont.truetype(FONT, sizes[k]) for k in sizes}
-    y = 60
-    for kind, text, size in items:
+    layout = []
+    for kind, text in blocks:
+        lh = int(sizes[kind] * 1.5)
+        layout.append((kind, _wrap_text(d, text, fonts[kind], maxw), lh))
+    H = margin * 2 + sum(line_gaps[kind] + len(lines) * lh for kind, lines, lh in layout)
+    img = Image.new("RGB", (width, H), "#ffffff")
+    d = ImageDraw.Draw(img)
+    y = margin
+    for kind, lines, lh in layout:
         color = {"title": "#1f2328", "h": "#0969da", "k": "#59636e", "b": "#1f2328", "n": "#1f2328"}[kind]
-        d.text((60, y), text, font=fonts[kind], fill=color)
+        for line in lines:
+            d.text((margin, y), line, font=fonts[kind], fill=color)
+            y += lh
         y += line_gaps[kind]
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(out)
